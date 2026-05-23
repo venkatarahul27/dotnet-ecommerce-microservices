@@ -1,0 +1,92 @@
+version: '3.8'
+
+services:
+  api-gateway:
+    build:
+      context: .
+      dockerfile: src/ApiGateway/Dockerfile
+    ports:
+      - "5000:8080"
+    depends_on:
+      - catalog-service
+      - ordering-service
+      - identity-service
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+
+  catalog-service:
+    build:
+      context: .
+      dockerfile: src/CatalogService/Dockerfile
+    ports:
+      - "5001:8080"
+    depends_on:
+      - catalog-db
+      - rabbitmq
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__CatalogDb=Host=catalog-db;Database=catalog;Username=postgres;Password=postgres
+
+  ordering-service:
+    build:
+      context: .
+      dockerfile: src/OrderingService/Dockerfile
+    ports:
+      - "5002:8080"
+    depends_on:
+      - ordering-db
+      - rabbitmq
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__OrderingDb=Server=ordering-db;Database=ordering;User Id=sa;Password=Pass@word1;TrustServerCertificate=true
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: src/IdentityService/Dockerfile
+    ports:
+      - "5003:8080"
+    depends_on:
+      - identity-db
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__IdentityDb=Host=identity-db;Database=identity;Username=postgres;Password=postgres
+
+  catalog-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: catalog
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - catalog-data:/var/lib/postgresql/data
+
+  ordering-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      SA_PASSWORD: "Pass@word1"
+      ACCEPT_EULA: "Y"
+    volumes:
+      - ordering-data:/var/opt/mssql
+
+  identity-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: identity
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - identity-data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+volumes:
+  catalog-data:
+  ordering-data:
+  identity-data:
